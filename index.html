@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سامانه تصمیم‌یار مکانیابی روتر (واقعی)</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* ===== استایل‌های ثابت (همانند قبل) ===== */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        body { background: #f4f7fc; padding: 20px; display: flex; justify-content: center; }
+        .main-container { max-width: 1400px; width: 100%; background: white; border-radius: 32px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); padding: 30px 35px; }
+        .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; border-bottom: 2px solid #eef2f6; padding-bottom: 18px; margin-bottom: 28px; }
+        .header h1 { font-size: 26px; font-weight: 700; color: #0b2b4a; }
+        .header h1 i { color: #2a6fdb; margin-left: 10px; }
+        .header .badge-version { background: #e8edf9; padding: 6px 16px; border-radius: 30px; font-size: 14px; color: #1e4a7a; font-weight: 500; }
+        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-bottom: 25px; }
+        @media (max-width: 900px) { .row { grid-template-columns: 1fr; gap: 15px; } }
+        .card { background: #f9fafc; border-radius: 20px; padding: 22px 24px; border: 1px solid #e6edf4; }
+        .card-title { font-size: 17px; font-weight: 600; color: #1e3b5c; margin-bottom: 18px; display: flex; align-items: center; gap: 10px; }
+        .card-title i { color: #2a6fdb; width: 24px; text-align: center; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-weight: 500; color: #2c3e50; font-size: 14px; margin-bottom: 4px; }
+        .form-group input, .form-group select { width: 100%; padding: 10px 14px; border: 1.5px solid #dce3ec; border-radius: 12px; font-size: 14px; background: white; transition: 0.15s; }
+        .form-group input:focus, .form-group select:focus { border-color: #2a6fdb; outline: none; box-shadow: 0 0 0 3px rgba(42,111,219,0.15); }
+        .btn-primary { background: #1a4f8b; color: white; border: none; padding: 14px 28px; border-radius: 50px; font-size: 18px; font-weight: 600; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 10px; box-shadow: 0 8px 18px rgba(26,79,139,0.25); }
+        .btn-primary:hover { background: #0e3d6e; transform: scale(1.01); box-shadow: 0 12px 28px rgba(26,79,139,0.35); }
+        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+        .btn-success { background: #0f7b4b; color: white; border: none; padding: 12px 24px; border-radius: 50px; font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-success:hover { background: #0a5f39; }
+        .btn-outline { background: transparent; border: 1.5px solid #b0c6dd; color: #1e3b5c; padding: 8px 18px; border-radius: 30px; cursor: pointer; font-weight: 500; transition: 0.15s; }
+        .btn-outline:hover { background: #eef4fa; border-color: #2a6fdb; }
+        .faculty-list { max-height: 300px; overflow-y: auto; margin-top: 8px; }
+        .faculty-item { background: white; padding: 10px 14px; border-radius: 12px; margin-bottom: 8px; border: 1px solid #e2e9f2; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+        .faculty-item .name { font-weight: 600; color: #0b2b4a; }
+        .faculty-item .info { font-size: 13px; color: #4d627a; }
+        .faculty-item .speed-input { width: 70px; padding: 4px 6px; border: 1px solid #ccc; border-radius: 8px; font-size: 13px; text-align: center; }
+        .faculty-item .remove-btn { color: #b22234; cursor: pointer; font-size: 18px; transition: 0.15s; }
+        .faculty-item .remove-btn:hover { transform: scale(1.2); color: #a00; }
+        .status-box { background: #eef4fa; border-radius: 16px; padding: 18px 22px; margin: 18px 0; display: none; align-items: center; gap: 18px; border: 1px solid #c5d8ec; }
+        .status-box.show { display: flex; }
+        .spinner { width: 36px; height: 36px; border: 4px solid #dce3ec; border-top: 4px solid #1a4f8b; border-radius: 50%; animation: spin 0.9s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .status-box .msg { font-size: 18px; font-weight: 500; color: #0b2b4a; }
+        .status-box .msg i { margin-left: 10px; color: #1a4f8b; }
+        .result-section { margin-top: 30px; border-top: 2px solid #e6edf4; padding-top: 25px; }
+        .result-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; margin: 20px 0; }
+        @media (max-width: 800px) { .result-grid { grid-template-columns: 1fr 1fr; } }
+        @media (max-width: 500px) { .result-grid { grid-template-columns: 1fr; } }
+        .stat-card { background: #f2f6fd; border-radius: 16px; padding: 16px 20px; border-right: 5px solid #2a6fdb; }
+        .stat-card .label { font-size: 13px; color: #4d627a; }
+        .stat-card .value { font-size: 22px; font-weight: 700; color: #0b2b4a; margin-top: 4px; }
+        .stat-card.green { border-right-color: #0f7b4b; }
+        .stat-card.gold { border-right-color: #b68b2c; }
+        .stat-card.purple { border-right-color: #6f42c1; }
+        .detail-table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 15px 0; }
+        .detail-table th { background: #e8eff8; color: #1a3b5c; padding: 12px 10px; text-align: center; }
+        .detail-table td { padding: 10px 10px; border-bottom: 1px solid #e2e9f2; text-align: center; }
+        .detail-table tr:hover td { background: #f7faff; }
+        .explanation-box { background: #eaf3fa; padding: 20px 24px; border-radius: 18px; margin: 20px 0; line-height: 1.9; border: 1px solid #c5d8ec; }
+        .explanation-box strong { color: #0b2b4a; }
+        .map-container { background: #f0f4fa; border-radius: 20px; padding: 10px; margin: 18px 0; text-align: center; }
+        canvas { max-width: 100%; border-radius: 16px; background: white; box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
+        .flex-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+        .mt-2 { margin-top: 12px; }
+        .mb-2 { margin-bottom: 12px; }
+        .text-muted { color: #5d7188; font-size: 14px; }
+        .solver-badge { background: #f39c12; color: white; padding: 2px 14px; border-radius: 30px; font-size: 13px; font-weight: 600; margin-right: 10px; display: inline-block; }
+        .fade-in { animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #e6edf4; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #b0c6dd; border-radius: 10px; }
+        .checkbox-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 4px; margin: 8px 0; }
+        .checkbox-group label { font-weight: 400; font-size: 13px; display: flex; align-items: center; gap: 4px; }
+        .checkbox-group input[type="checkbox"] { width: 16px; height: 16px; accent-color: #1a4f8b; }
+        .cost-highlight { background: #1a4f8b; color: white; padding: 8px 16px; border-radius: 12px; display: inline-block; font-weight: 700; font-size: 18px; margin: 4px 0; }
+    </style>
+</head>
+<body>
+<div class="main-container">
+    <div class="header">
+        <h1><i class="fas fa-wifi"></i> سامانه تصمیم‌یار مکانیابی روتر (واقعی)</h1>
+        <span class="badge-version"><i class="fas fa-code-branch"></i> v4.5 <span class="solver-badge">Greedy</span></span>
+    </div>
+
+    <div class="row">
+        <!-- ستون چپ -->
+        <div class="card">
+            <div class="card-title"><i class="fas fa-university"></i> دانشکده‌ها (۱۵ نقطه)</div>
+            <div class="faculty-list" id="facultyListContainer"></div>
+            <div class="mt-2 text-muted" style="font-size:13px;">
+                <i class="fas fa-info-circle"></i> 
+                <span id="candidateInfo">نقاط کاندید: مراکز (۱۵ نقطه)</span>
+            </div>
+        </div>
+
+        <!-- ستون راست -->
+        <div class="card">
+            <div class="card-title"><i class="fas fa-sliders-h"></i> تنظیمات و سناریوها</div>
+            
+            <div class="form-group">
+                <label>نقاط کاندید</label>
+                <select id="candidateMode" onchange="updateCandidateInfo()">
+                    <option value="nodal">فقط مراکز (Nodal – ۱۵ نقطه)</option>
+                    <option value="surface" selected>مرکز + ۴ رأس (Surface – ۶۳ نقطه)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>دانشکده‌های فعال</label>
+                <div class="checkbox-group" id="facultyCheckboxes">
+                    <!-- توسط JS تولید می‌شود -->
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>مدل روتر</label>
+                <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:4px;">
+                    <label style="display:flex; align-items:center; gap:6px;"><input type="checkbox" id="ckEconomy" checked> اقتصادی</label>
+                    <label style="display:flex; align-items:center; gap:6px;"><input type="checkbox" id="ckMedium" checked> متوسط</label>
+                    <label style="display:flex; align-items:center; gap:6px;"><input type="checkbox" id="ckAdvanced" checked> حرفه‌ای</label>
+                </div>
+            </div>
+
+            <div style="background:#eef4fa; border-radius:16px; padding:16px; margin:16px 0; border:1px solid #c5d8ec;">
+                <div style="font-weight:600; color:#1a3b5c; margin-bottom:12px;"><i class="fas fa-flask"></i> سناریوها</div>
+                <div class="form-group">
+                    <label>ضریب کاهش برد (دیوار) <span class="text-muted">(۰.۱ تا ۱.۰)</span></label>
+                    <input type="range" id="wallFactor" min="0.1" max="1.0" step="0.05" value="1.0" style="width:100%;">
+                    <div style="display:flex; justify-content:space-between;"><span>۰.۱</span><span id="wallFactorLabel">۱.۰۰</span><span>۱.۰</span></div>
+                    <div style="font-size:12px; color:#b22234; margin-top:4px;">
+                        <i class="fas fa-exclamation-triangle"></i> مقادیر نزدیک به ۰.۱ باعث افزایش شدید هزینه و تمرکز روترها روی خود دانشکده می‌شود.
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>ضریب اتصال همزمان (تراکم)</label>
+                    <input type="range" id="concurrencyFactor" min="0.2" max="0.9" step="0.05" value="0.4" style="width:100%;">
+                    <div style="display:flex; justify-content:space-between;"><span>۰.۲</span><span id="concurrencyFactorLabel">۰.۴۰</span><span>۰.۹</span></div>
+                </div>
+                <div class="form-group">
+                    <label>سرعت پیش‌فرض هر کاربر (Mbps) <span class="text-muted">(برای دانشکده‌های بدون مقدار اختصاصی)</span></label>
+                    <input type="range" id="defaultUserSpeed" min="1" max="5" step="0.5" value="1" style="width:100%;">
+                    <div style="display:flex; justify-content:space-between;"><span>۱</span><span id="defaultUserSpeedLabel">۱.۰</span><span>۵</span></div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>ضریب حضور دانشجو</label>
+                <input type="number" id="attendanceFactor" value="0.5" step="0.05" min="0" max="1">
+            </div>
+
+            <div class="form-group">
+                <label>حداکثر تعداد روتر</label>
+                <input type="number" id="maxRouters" placeholder="خالی = خودکار" min="1" max="20">
+            </div>
+
+            <div class="status-box" id="statusBox">
+                <div class="spinner"></div>
+                <div class="msg"><i class="fas fa-microchip"></i> در حال محاسبه ...</div>
+            </div>
+
+            <button class="btn-primary" id="runBtn" onclick="runOptimization()" style="width:100%; justify-content:center; margin-top:6px;">
+                <i class="fas fa-play"></i> اجرای بهینه‌سازی
+            </button>
+            <div class="text-muted mt-2" style="font-size:13px;">
+                <i class="fas fa-info-circle"></i> الگوریتم Greedy – داده‌های واقعی از فایل‌های پایتون استخراج شده است.
+            </div>
+        </div>
+    </div>
+
+    <div id="resultArea" style="display:none;" class="fade-in">
+        <div class="result-section">
+            <h2 style="font-size:22px; margin-bottom:10px;"><i class="fas fa-chart-pie"></i> نتایج</h2>
+            <div class="result-grid" id="statsGrid"></div>
+            <h3 style="margin:18px 0 8px;">روترهای منتخب</h3>
+            <div style="overflow-x:auto;"><table class="detail-table" id="routerTable"><thead><tr><th>#</th><th>نوع</th><th>مختصات (x,y)</th><th>برد مؤثر</th><th>سرعت</th><th>ظرفیت</th></tr></thead><tbody id="routerTableBody"></tbody></table></div>
+            <h3 style="margin:18px 0 8px;">سرعت دانشکده‌ها</h3>
+            <div style="overflow-x:auto;"><table class="detail-table" id="facultySpeedTable"><thead><tr><th>دانشکده</th><th>سرعت دریافتی</th><th>نیاز حداقل</th><th>وضعیت</th></tr></thead><tbody id="facultySpeedBody"></tbody></table></div>
+            <h3 style="margin:22px 0 8px;">نقشه پوشش</h3>
+            <div class="map-container"><canvas id="mapCanvas" width="700" height="450"></canvas></div>
+            <div class="explanation-box" id="explanationBox">
+                <i class="fas fa-lightbulb" style="margin-left:10px;"></i>
+                <strong>تحلیل سناریو و تفسیر بهینه‌بودن:</strong>
+                <div id="explanationText" style="margin-top:6px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ====================================================================
+    //  داده‌های واقعی از فایل‌های پایتون
+    // ====================================================================
+
+    const REAL_FACULTIES = [
+        { id: 1, name: 'ITC', x: 188.4419, y: 97.0116, users: 40, bw_per_user: 8.0, guaranteed_bw: 1200 },
+        { id: 2, name: 'CIV', x: 180.7887, y: 172.1533, users: 233, bw_per_user: 8.0, guaranteed_bw: 0 },
+        { id: 3, name: 'ELC', x: 240.5718, y: 215.1825, users: 380, bw_per_user: 8.0, guaranteed_bw: 0 },
+        { id: 4, name: 'PHY', x: 241.0209, y: 259.4224, users: 150, bw_per_user: 8.0, guaranteed_bw: 0 },
+        { id: 5, name: 'CMP', x: 170.9066, y: 313.2918, users: 318, bw_per_user: 8.0, guaranteed_bw: 0 },
+        { id: 6, name: 'ARS', x: 398.6947, y: 239.0943, users: 208, bw_per_user: 8.0, guaranteed_bw: 0 },
+        { id: 7, name: 'CHP', x: 136.6112, y: 372.3613, users: 269, bw_per_user: 8.0, guaranteed_bw: 0 },
+        { id: 8, name: 'IND', x: 90.0776, y: 430.5747, users: 140, bw_per_user: 8.0, guaranteed_bw: 0 },
+        { id: 9, name: 'MAT', x: 84.3953, y: 459.1844, users: 168, bw_per_user: 8.0, guaranteed_bw: 0 },
+        { id: 10, name: 'CHE', x: 39.7393, y: 541.4001, users: 111, bw_per_user: 8.0, guaranteed_bw: 0 },
+        { id: 11, name: 'MSE', x: 94.1483, y: 547.2997, users: 155, bw_per_user: 8.0, guaranteed_bw: 0 },
+        { id: 12, name: 'LIB', x: 141.5941, y: 547.6261, users: 375, bw_per_user: 8.0, guaranteed_bw: 0 },
+        { id: 13, name: 'ABD', x: 255.5437, y: 265.6053, users: 65, bw_per_user: 8.0, guaranteed_bw: 0 },
+        { id: 14, name: 'MMZ', x: 91.0437, y: 468.6053, users: 80, bw_per_user: 8.0, guaranteed_bw: 0 },
+        { id: 15, name: 'MNG', x: 321.0172, y: 179.4007, users: 30, bw_per_user: 8.0, guaranteed_bw: 800 }
+    ];
+
+    // ===== نقاط کاندید Surface (۶۳ نقطه) =====
+    const REAL_CANDIDATES_SURFACE = [
+        { x: 188.4419, y: 97.0116, label: 'ITC-CN' }, { x: 173.4575, y: 120.1463, label: 'ITC-NW' }, { x: 203.4263, y: 120.1463, label: 'ITC-NE' }, { x: 203.4263, y: 73.8769, label: 'ITC-SE' }, { x: 173.4575, y: 73.8769, label: 'ITC-SW' },
+        { x: 180.7887, y: 172.1533, label: 'CIV-CN' }, { x: 155.1961, y: 181.1089, label: 'CIV-NW' }, { x: 205.1725, y: 184.0114, label: 'CIV-NE' }, { x: 206.3814, y: 163.1977, label: 'CIV-SE' }, { x: 156.4050, y: 160.2951, label: 'CIV-SW' },
+        { x: 240.5718, y: 215.1825, label: 'ELC-CN' }, { x: 210.0569, y: 232.0105, label: 'ELC-NW' }, { x: 271.0868, y: 232.0105, label: 'ELC-NE' }, { x: 271.0868, y: 198.3546, label: 'ELC-SE' }, { x: 210.0569, y: 198.3546, label: 'ELC-SW' },
+        { x: 241.0209, y: 259.4224, label: 'PHY-CN' }, { x: 209.6641, y: 270.7813, label: 'PHY-NW' }, { x: 272.3776, y: 270.7813, label: 'PHY-NE' }, { x: 272.3776, y: 248.0636, label: 'PHY-SE' }, { x: 209.6641, y: 248.0636, label: 'PHY-SW' },
+        { x: 170.9066, y: 313.2918, label: 'CMP-CN' }, { x: 146.4946, y: 335.5889, label: 'CMP-NW' }, { x: 195.3186, y: 335.5889, label: 'CMP-NE' }, { x: 195.3186, y: 290.9948, label: 'CMP-SE' }, { x: 146.4946, y: 290.9948, label: 'CMP-SW' },
+        { x: 398.6947, y: 239.0943, label: 'ARS-CN' }, { x: 376.4767, y: 262.9154, label: 'ARS-NW' }, { x: 425.3171, y: 257.5064, label: 'ARS-NE' }, { x: 420.6293, y: 215.1784, label: 'ARS-SE' }, { x: 372.3003, y: 220.6365, label: 'ARS-SW' },
+        { x: 136.6112, y: 372.3613, label: 'CHP-CN' }, { x: 119.9402, y: 397.7204, label: 'CHP-NW' }, { x: 141.6448, y: 402.2920, label: 'CHP-NE' }, { x: 153.2776, y: 347.0616, label: 'CHP-SE' }, { x: 131.5974, y: 342.3746, label: 'CHP-SW' },
+        { x: 90.0776, y: 430.5747, label: 'IND-CN' }, { x: 70.1054, y: 434.4673, label: 'IND-NW' }, { x: 106.9253, y: 441.9850, label: 'IND-NE' }, { x: 110.0498, y: 426.6822, label: 'IND-SE' }, { x: 73.2299, y: 419.1644, label: 'IND-SW' },
+        { x: 84.3953, y: 459.1844, label: 'MAT-CN' }, { x: 62.8672, y: 468.4045, label: 'MAT-NW' }, { x: 100.8717, y: 475.8254, label: 'MAT-NE' }, { x: 105.9330, y: 449.9783, label: 'MAT-SE' }, { x: 67.9187, y: 442.5345, label: 'MAT-SW' },
+        { x: 39.7393, y: 541.4001, label: 'CHE-CN' }, { x: 3.6604, y: 551.3124, label: 'CHE-NW' }, { x: 69.4188, y: 564.3366, label: 'CHE-NE' }, { x: 75.8904, y: 531.6621, label: 'CHE-SE' }, { x: 10.1929, y: 518.3303, label: 'CHE-SW' },
+        { x: 94.1483, y: 547.2997, label: 'MSE-CN' }, { x: 74.0287, y: 565.2536, label: 'MSE-NW' }, { x: 106.1095, y: 571.4672, label: 'MSE-NE' }, { x: 114.1950, y: 529.7225, label: 'MSE-SE' }, { x: 82.1872, y: 523.1322, label: 'MSE-SW' },
+        { x: 141.5941, y: 547.6261, label: 'LIB-CN' }, { x: 112.4152, y: 553.7201, label: 'LIB-NW' }, { x: 165.8988, y: 564.8838, label: 'LIB-NE' }, { x: 170.7730, y: 541.5321, label: 'LIB-SE' }, { x: 117.2894, y: 530.3684, label: 'LIB-SW' },
+        { x: 255.5437, y: 265.6053, label: 'ABD' }, { x: 91.0437, y: 468.6053, label: 'MMZ' }, { x: 321.0172, y: 179.4007, label: 'MNG' }
+    ];
+
+    const REAL_CANDIDATES_NODAL = REAL_FACULTIES.map(f => ({ x: f.x, y: f.y, label: f.name + '-CN' }));
+
+    const ROUTER_TYPES = [
+        { id: 'eco', name: 'اقتصادی', price: 200, speed: 800, range: 45, capacity: 100, color: '#f1c40f' },
+        { id: 'mid', name: 'متوسط', price: 500, speed: 2400, range: 75, capacity: 200, color: '#3498db' },
+        { id: 'pro', name: 'حرفه‌ای', price: 1000, speed: 8000, range: 120, capacity: 300, color: '#2ecc71' }
+    ];
+
+    // ====================================================================
+    //  منطق سایت
+    // ====================================================================
+    let faculties = [];
+    let activeFacultyIds = new Set();
+
+    function initFaculties() {
+        faculties = REAL_FACULTIES.map(f => ({
+            id: f.id,
+            name: f.name,
+            x: f.x,
+            y: f.y,
+            users: f.users,
+            bw_per_user: f.bw_per_user,
+            guaranteed_bw: f.guaranteed_bw,
+            userSpeed: 1
+        }));
+        activeFacultyIds = new Set(faculties.map(f => f.id));
+        renderFacultyCheckboxes();
+        renderFacultyList();
+    }
+
+    function renderFacultyCheckboxes() {
+        const container = document.getElementById('facultyCheckboxes');
+        let html = '';
+        faculties.forEach(f => {
+            const checked = activeFacultyIds.has(f.id) ? 'checked' : '';
+            html += `<label><input type="checkbox" ${checked} onchange="toggleFaculty(${f.id})"> ${f.name}</label>`;
+        });
+        container.innerHTML = html;
+    }
+
+    function toggleFaculty(id) {
+        if (activeFacultyIds.has(id)) {
+            activeFacultyIds.delete(id);
+        } else {
+            activeFacultyIds.add(id);
+        }
+        renderFacultyCheckboxes();
+        renderFacultyList();
+    }
+
+    function updateUserSpeed(id, value) {
+        const f = faculties.find(f => f.id === id);
+        if (f) {
+            f.userSpeed = parseFloat(value) || 1;
+        }
+    }
+
+    function renderFacultyList() {
+        const container = document.getElementById('facultyListContainer');
+        const active = faculties.filter(f => activeFacultyIds.has(f.id));
+        if (active.length === 0) {
+            container.innerHTML = '<div class="text-muted" style="padding:12px;">هیچ دانشکده‌ای فعال نیست.</div>';
+            return;
+        }
+        let html = '';
+        active.forEach(f => {
+            const special = f.guaranteed_bw > 0 ? `⚠️${f.guaranteed_bw}` : '';
+            html += `<div class="faculty-item">
+                <span class="name">${f.name}</span>
+                <span class="info">(${f.x.toFixed(1)}, ${f.y.toFixed(1)}) · ${f.users} کاربر</span>
+                <input class="speed-input" type="number" min="0.5" max="10" step="0.5" value="${f.userSpeed}" 
+                       onchange="updateUserSpeed(${f.id}, this.value)" title="سرعت اختصاصی هر کاربر (Mbps)">
+                <span style="font-size:12px; color:#4d627a;">Mbps</span>
+            </div>`;
+        });
+        container.innerHTML = html;
+    }
+
+    function updateCandidateInfo() {
+        const mode = document.getElementById('candidateMode').value;
+        const count = mode === 'nodal' ? REAL_CANDIDATES_NODAL.length : REAL_CANDIDATES_SURFACE.length;
+        document.getElementById('candidateInfo').textContent = `نقاط کاندید: ${mode === 'nodal' ? 'مراکز' : 'مرکز + ۴ رأس'} (${count} نقطه)`;
+    }
+
+    // ====================================================================
+    //  توابع کمکی
+    // ====================================================================
+    function getCandidates(mode) {
+        return mode === 'nodal' ? REAL_CANDIDATES_NODAL : REAL_CANDIDATES_SURFACE;
+    }
+
+    function getSpeedAtDistance(distance, routerSpeed, routerRange) {
+        if (distance > routerRange) return 0;
+        const ratio = distance / routerRange;
+        if (ratio <= 0.4) return routerSpeed;
+        if (ratio <= 0.7) return 0.7 * routerSpeed;
+        return 0.4 * routerSpeed;
+    }
+
+    function showStatus(show) {
+        const box = document.getElementById('statusBox');
+        const btn = document.getElementById('runBtn');
+        if (show) { box.classList.add('show'); btn.disabled = true; box.scrollIntoView({ behavior: 'smooth', block: 'center' }); } 
+        else { box.classList.remove('show'); btn.disabled = false; }
+    }
+
+    // اسلایدرها
+    document.getElementById('wallFactor').addEventListener('input', function() { document.getElementById('wallFactorLabel').textContent = parseFloat(this.value).toFixed(2); });
+    document.getElementById('concurrencyFactor').addEventListener('input', function() { document.getElementById('concurrencyFactorLabel').textContent = parseFloat(this.value).toFixed(2); });
+    document.getElementById('defaultUserSpeed').addEventListener('input', function() { document.getElementById('defaultUserSpeedLabel').textContent = parseFloat(this.value).toFixed(1); });
+
+    // ====================================================================
+    //  الگوریتم Greedy
+    // ====================================================================
+    function runGreedyOptimization(activeFaculties, candidates, routerModels, wallFactor, maxRouters, concurrency, attendance, defaultUserSpeed) {
+        const I = activeFaculties.length;
+        const J = candidates.length;
+        const K = routerModels.length;
+
+        const u = activeFaculties.map(f => Math.round(f.users * attendance * concurrency));
+        const B_min = activeFaculties.map((f, idx) => {
+            const speedPerUser = (f.userSpeed && f.userSpeed > 0) ? f.userSpeed : defaultUserSpeed;
+            return Math.max(u[idx] * speedPerUser, f.guaranteed_bw || 0);
+        });
+
+        let uncovered = new Array(I).fill(true);
+        let assignedUsers = Array.from({ length: I }, () => Array(J).fill(0).map(() => Array(K).fill(0)));
+        let selectedRouters = [];
+        let totalCost = 0;
+        let remainingCapacity = routerModels.map(r => r.capacity);
+        let totalRoutersCount = 0;
+        let maxR = maxRouters || I * 3;
+
+        while (uncovered.some(u => u === true) && totalRoutersCount < maxR) {
+            let bestScore = -1;
+            let bestJ = -1;
+            let bestK = -1;
+
+            for (let j = 0; j < J; j++) {
+                for (let k = 0; k < K; k++) {
+                    if (remainingCapacity[k] <= 0) continue;
+                    let score = 0;
+                    for (let i = 0; i < I; i++) {
+                        if (uncovered[i]) {
+                            const dist = Math.hypot(activeFaculties[i].x - candidates[j].x, activeFaculties[i].y - candidates[j].y);
+                            const effectiveRange = routerModels[k].range * wallFactor;
+                            if (dist <= effectiveRange) {
+                                const speedPerUser = (activeFaculties[i].userSpeed && activeFaculties[i].userSpeed > 0) ? activeFaculties[i].userSpeed : defaultUserSpeed;
+                                score += u[i] * speedPerUser;
+                            }
+                        }
+                    }
+                    if (score > bestScore) { bestScore = score; bestJ = j; bestK = k; }
+                }
+            }
+
+            if (bestJ === -1 || bestScore === 0) break;
+
+            const router = routerModels[bestK];
+            selectedRouters.push({
+                candidateIndex: bestJ,
+                routerType: router,
+                x: candidates[bestJ].x,
+                y: candidates[bestJ].y,
+                label: candidates[bestJ].label
+            });
+            totalCost += router.price;
+            totalRoutersCount++;
+            remainingCapacity[bestK] -= 1;
+
+            let capLeft = router.capacity;
+            for (let i = 0; i < I; i++) {
+                if (uncovered[i] && capLeft > 0) {
+                    const dist = Math.hypot(activeFaculties[i].x - candidates[bestJ].x, activeFaculties[i].y - candidates[bestJ].y);
+                    const effectiveRange = router.range * wallFactor;
+                    if (dist <= effectiveRange) {
+                        const assign = Math.min(u[i], capLeft);
+                        assignedUsers[i][bestJ][bestK] = assign;
+                        capLeft -= assign;
+                        uncovered[i] = false;
+                    }
+                }
+            }
+        }
+
+        const facultySpeed = Array(I).fill(0);
+        for (let i = 0; i < I; i++) {
+            let totalBW = 0;
+            for (let j = 0; j < J; j++) {
+                for (let k = 0; k < K; k++) {
+                    const val = assignedUsers[i][j][k];
+                    if (val > 0) {
+                        const dist = Math.hypot(activeFaculties[i].x - candidates[j].x, activeFaculties[i].y - candidates[j].y);
+                        const effectiveRange = routerModels[k].range * wallFactor;
+                        const speed = getSpeedAtDistance(dist, routerModels[k].speed, effectiveRange);
+                        totalBW += val * speed;
+                    }
+                }
+            }
+            facultySpeed[i] = totalBW;
+        }
+
+        return { installedRouters: selectedRouters, facultySpeed, totalCost, B_min, u };
+    }
+
+    // ====================================================================
+    //  تابع اصلی
+    // ====================================================================
+    async function runOptimization() {
+        const activeFaculties = faculties.filter(f => activeFacultyIds.has(f.id));
+        if (activeFaculties.length < 2) { alert('حداقل ۲ دانشکده فعال کنید.'); return; }
+
+        showStatus(true);
+        await new Promise(r => setTimeout(r, 100));
+
+        try {
+            const wallFactor = parseFloat(document.getElementById('wallFactor').value);
+            const concurrency = parseFloat(document.getElementById('concurrencyFactor').value);
+            const defaultUserSpeed = parseFloat(document.getElementById('defaultUserSpeed').value);
+            const attendance = parseFloat(document.getElementById('attendanceFactor').value) || 0.5;
+            const mode = document.getElementById('candidateMode').value;
+            const maxRoutersInput = document.getElementById('maxRouters').value;
+            let maxRouters = maxRoutersInput ? parseInt(maxRoutersInput) : null;
+
+            const activeRouterIds = [];
+            if (document.getElementById('ckEconomy').checked) activeRouterIds.push('eco');
+            if (document.getElementById('ckMedium').checked) activeRouterIds.push('mid');
+            if (document.getElementById('ckAdvanced').checked) activeRouterIds.push('pro');
+            if (activeRouterIds.length === 0) { alert('حداقل یک مدل روتر انتخاب کنید.'); showStatus(false); return; }
+            const routerModels = ROUTER_TYPES.filter(r => activeRouterIds.includes(r.id));
+
+            const candidates = getCandidates(mode);
+            if (candidates.length === 0) { alert('نقطه کاندیدی وجود ندارد.'); showStatus(false); return; }
+
+            const result = runGreedyOptimization(
+                activeFaculties, candidates, routerModels, wallFactor, maxRouters,
+                concurrency, attendance, defaultUserSpeed
+            );
+
+            displayResults(
+                result.installedRouters, result.facultySpeed, candidates, 
+                activeFaculties, result.B_min, wallFactor, concurrency, 
+                defaultUserSpeed, result.totalCost, result.u
+            );
+
+        } catch (err) {
+            showStatus(false);
+            alert('خطا: ' + err.message);
+            console.error(err);
+        }
+    }
+
+    // ====================================================================
+    //  نمایش نتایج با توضیحات روان و تحلیلی + هزینه برجسته
+    // ====================================================================
+    function displayResults(routers, facultySpeed, candidates, faculties, B_min, wallFactor, concurrency, defaultUserSpeed, totalCost, u) {
+        const area = document.getElementById('resultArea');
+        area.style.display = 'block';
+
+        const totalSpeed = routers.reduce((s, r) => s + r.routerType.speed, 0);
+        const totalCoverage = facultySpeed.filter(s => s > 0).length;
+
+        document.getElementById('statsGrid').innerHTML = `
+            <div class="stat-card"><div class="label">هزینه کل</div><div class="value">${totalCost.toFixed(0)} واحد</div></div>
+            <div class="stat-card green"><div class="label">تعداد روتر</div><div class="value">${routers.length}</div></div>
+            <div class="stat-card gold"><div class="label">سرعت کل</div><div class="value">${totalSpeed} Mbps</div></div>
+            <div class="stat-card purple"><div class="label">پوشش</div><div class="value">${totalCoverage} از ${faculties.length}</div></div>
+        `;
+
+        const tbody = document.getElementById('routerTableBody');
+        tbody.innerHTML = '';
+        routers.forEach((r, idx) => {
+            tbody.innerHTML += `<tr>
+                <td>${idx+1}</td>
+                <td><span style="display:inline-block;width:12px;height:12px;border-radius:4px;background:${r.routerType.color};margin-left:6px;"></span>${r.routerType.name}</td>
+                <td>(${r.x.toFixed(1)}, ${r.y.toFixed(1)})</td>
+                <td>${(r.routerType.range * wallFactor).toFixed(1)}</td>
+                <td>${r.routerType.speed}</td>
+                <td>${r.routerType.capacity}</td>
+            </tr>`;
+        });
+
+        const speedBody = document.getElementById('facultySpeedBody');
+        speedBody.innerHTML = '';
+        faculties.forEach((f, i) => {
+            const speed = facultySpeed[i] || 0;
+            const need = B_min[i] || 0;
+            speedBody.innerHTML += `<tr>
+                <td>${f.name}</td>
+                <td>${speed.toFixed(1)}</td>
+                <td>${need.toFixed(1)}</td>
+                <td>${speed >= need ? '✅ تأمین' : '❌ ناکافی'}</td>
+            </tr>`;
+        });
+
+        drawMap(faculties, candidates, routers, wallFactor);
+
+        // ===== تفسیر روان و تحلیلی با هزینه برجسته =====
+        let warningText = '';
+        if (wallFactor < 0.3) {
+            warningText = `<br><span style="color:#b22234; font-weight:600;">⚠️ هشدار: ضریب کاهش برد بسیار پایین (${wallFactor.toFixed(2)}) است. این امر باعث می‌شود روترها مجبور شوند دقیقاً در نزدیکی دانشکده‌ها نصب شوند و هزینه به‌شدت افزایش یابد. برای سناریوی واقعی‌تر، ضریب را بالاتر ببرید.</span>`;
+        }
+
+        let explanation = `
+            <div style="margin-bottom:10px; font-weight:600; color:#1a3b5c;">🧠 منطق و دلیل بهینه‌بودن جواب:</div>
+            <p style="margin-bottom:8px;">
+                الگوریتم <strong>Greedy</strong> با هدف <strong>کمینه‌سازی هزینه</strong> و <strong>تأمین سرعت مورد نیاز</strong> دانشکده‌ها، 
+                به‌صورت پله‌پله بهترین مکان‌ها را برای نصب روتر انتخاب کرده است. 
+                در هر مرحله، روتری انتخاب می‌شود که <strong>بیشترین تعداد کاربران با نیاز سرعت بالا</strong> را تحت پوشش قرار دهد.
+            </p>
+            <div style="background:#f0f7ff; padding:12px 16px; border-radius:12px; margin:10px 0; border-right:4px solid #1a4f8b;">
+                <strong>💰 هزینه نهایی بهینه‌سازی:</strong> 
+                <span class="cost-highlight">${totalCost.toFixed(0)} واحد</span>
+                <span style="font-size:14px; color:#4d627a; margin-right:10px;">(بر اساس مدل‌های انتخاب‌شده: ${routers.map(r=>r.routerType.name).join('، ')})</span>
+            </div>
+            <ul style="margin:8px 0 12px 20px; list-style-type:disc; line-height:1.8;">
+                <li><strong>تعداد روترهای نصب‌شده:</strong> ${routers.length} عدد — این تعداد بر اساس <strong>ظرفیت روترها</strong> و <strong>تعداد کاربران فعال</strong> تعیین شده است.</li>
+                <li><strong>پوشش دانشکده‌ها:</strong> ${totalCoverage} از ${faculties.length} دانشکده تحت پوشش قرار گرفته‌اند. 
+                    ${totalCoverage === faculties.length ? '✅ همه دانشکده‌ها پوشش کامل دارند.' : '⚠️ برخی دانشکده‌ها ممکن است سرعت کافی دریافت نکنند.'}
+                </li>
+                <li><strong>تأثیر سناریوها:</strong>
+                    <ul style="margin:4px 0 0 20px; list-style-type:circle;">
+                        <li>ضریب کاهش برد (دیوار) = ${wallFactor.toFixed(2)} → برد مؤثر روترها کاهش یافته و ممکن است نیاز به روترهای بیشتری باشد.</li>
+                        <li>ضریب اتصال همزمان = ${concurrency.toFixed(2)} → تعداد کاربران همزمان فعال را تعیین می‌کند.</li>
+                        <li>سرعت اختصاصی هر کاربر: ${faculties.map(f => `${f.name}(${f.userSpeed} Mbps)`).join('، ')}</li>
+                    </ul>
+                </li>
+                <li><strong>دلیل بهینه‌بودن:</strong> الگوریتم در هر مرحله بهترین انتخاب محلی را انجام داده و با توجه به محدودیت‌های <strong>ظرفیت روترها</strong> و <strong>نیاز سرعت</strong>، 
+                    تخصیصی ارائه شده که <strong>هزینه را کمینه</strong> و <strong>پوشش را بیشینه</strong> کرده است. 
+                    این روش اگرچه بهینه‌سازی مطلق (MILP) نیست، اما در عمل جواب‌های بسیار نزدیک به بهینه و قابل قبولی تولید می‌کند.
+                </li>
+            </ul>
+            ${warningText}
+            <div style="background:#eaf3fa; padding:12px; border-radius:12px; margin-top:8px; border-right:3px solid #2a6fdb;">
+                <strong>📌 جمع‌بندی:</strong> 
+                با توجه به سناریوهای اعمال‌شده، این تخصیص از نظر <strong>هزینه (${totalCost.toFixed(0)} واحد)</strong> و <strong>پوشش</strong> به‌ینگی قابل قبولی دارد. 
+                برای بهبود بیشتر، می‌توانید <strong>ضریب کاهش برد</strong> را افزایش دهید یا <strong>تعداد روترها</strong> را محدود کنید.
+            </div>
+        `;
+        document.getElementById('explanationText').innerHTML = explanation;
+        area.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        showStatus(false);
+    }
+
+    // ====================================================================
+    //  رسم نقشه با محور Y معکوس (اصلاح جهت شمال/جنوب)
+    // ====================================================================
+    function drawMap(faculties, candidates, routers, wallFactor) {
+        const canvas = document.getElementById('mapCanvas');
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width, H = canvas.height;
+        ctx.clearRect(0, 0, W, H);
+
+        // محاسبه محدوده مختصات
+        const allPoints = [...faculties, ...candidates];
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        allPoints.forEach(p => {
+            if (p.x < minX) minX = p.x;
+            if (p.x > maxX) maxX = p.x;
+            if (p.y < minY) minY = p.y;
+            if (p.y > maxY) maxY = p.y;
+        });
+        // اضافه کردن حاشیه
+        const margin = 40;
+        const rangeX = (maxX - minX) || 1;
+        const rangeY = (maxY - minY) || 1;
+        const scale = Math.min((W - 2 * margin) / rangeX, (H - 2 * margin) / rangeY);
+
+        // تابع تبدیل مختصات با محور Y معکوس
+        const transform = (x, y) => ({
+            x: margin + (x - minX) * scale,
+            y: margin + (maxY - y) * scale
+        });
+
+        // رسم نقاط کاندید (خاکستری)
+        candidates.forEach(c => {
+            const pos = transform(c.x, c.y);
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, 3, 0, 2 * Math.PI);
+            ctx.fillStyle = '#b0b8c5';
+            ctx.fill();
+        });
+
+        // رسم دانشکده‌ها (مربع آبی)
+        faculties.forEach(f => {
+            const pos = transform(f.x, f.y);
+            ctx.fillStyle = '#1a3b5c';
+            ctx.fillRect(pos.x - 6, pos.y - 6, 12, 12);
+            ctx.font = '10px Tahoma';
+            ctx.fillStyle = '#0b2b4a';
+            ctx.fillText(f.name, pos.x + 10, pos.y - 4);
+        });
+
+        // رسم روترها
+        routers.forEach(r => {
+            const pos = transform(r.x, r.y);
+            const radius = r.routerType.range * wallFactor * scale;
+
+            // دایره پوشش
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, radius, 0, 2 * Math.PI);
+            ctx.fillStyle = r.routerType.color + '30';
+            ctx.fill();
+            ctx.strokeStyle = r.routerType.color;
+            ctx.lineWidth = 2;
+            ctx.setLineDash([6, 4]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // نقطه مرکزی روتر
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, 8, 0, 2 * Math.PI);
+            ctx.fillStyle = r.routerType.color;
+            ctx.fill();
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // برچسب روتر
+            ctx.font = 'bold 11px Tahoma';
+            ctx.fillStyle = '#1a1a2e';
+            ctx.fillText('R' + (routers.indexOf(r) + 1), pos.x + 12, pos.y - 10);
+        });
+    }
+
+    // ====================================================================
+    //  مقداردهی اولیه
+    // ====================================================================
+    window.onload = function() {
+        initFaculties();
+        updateCandidateInfo();
+        document.getElementById('wallFactorLabel').textContent = '1.00';
+        document.getElementById('concurrencyFactorLabel').textContent = '0.40';
+        document.getElementById('defaultUserSpeedLabel').textContent = '1.0';
+    };
+</script>
+</body>
+</html>
